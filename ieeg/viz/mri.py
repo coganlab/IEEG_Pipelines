@@ -1,5 +1,6 @@
 import csv
 import os.path as op
+import re
 from collections import OrderedDict, namedtuple
 from collections.abc import Iterable, Sequence
 from functools import singledispatch
@@ -455,21 +456,23 @@ def get_sub(inst: Signal | mne.Info | str) -> str:
 
     Parameters
     ----------
-    inst : Signal
+    inst : Signal | mne.Info | str
         The instance to get the subject from
 
     Returns
     -------
     str
-        The subject"""
-    if isinstance(inst, Signal):
-        inst = inst.info
-    elif isinstance(inst, str):
-        return f"{inst[0]}{int(inst[1:])}"
-    out_str = inst['subject_info']['his_id'][4:]
-    if len(out_str) == 1:
+        The subject
+    """
+    if isinstance(inst, str):
+        out_str = inst
+    else:
+        if isinstance(inst, Signal):
+            inst = inst.info
+        out_str = inst['subject_info']['his_id'][4:]
+    if len(out_str) <= 1:
         return out_str
-    return out_str[0] + str(int("".join(s for s in out_str if s.isdigit())))
+    return out_str[0] + re.sub(r'^0+(?=\d)', '', out_str[1:])
 
 
 # TODO: figure out why elec positions are only correct in meters not mm
